@@ -22,7 +22,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.metrics import paired_bootstrap, paired_randomisation_test  # noqa: E402
+from src.data import load                                            # noqa: E402
+from src.metrics import (                                            # noqa: E402
+    paired_bootstrap,
+    paired_randomisation_test,
+    per_query_scores,
+)
 
 
 def main():
@@ -31,15 +36,37 @@ def main():
     ap.add_argument("--alpha", type=float, default=0.05)
     ap.add_argument("--baseline", default=None,
                     help="compare everything against this config only")
+    ap.add_argument("--metric", default="ndcg")
+    ap.add_argument("--k", type=int, default=10)
+    ap.add_argument("--data-dir", default="data")
     args = ap.parse_args()
 
-    blob = json.loads(Path(args.results_file).read_text(encoding="utf-8"))
-    pq = blob.get("per_query_ndcg10")
-    if not pq:
-        sys.exit(
-            "No per_query_ndcg10 in this file. It predates the per-query "
-            "change — re-run that suite to enable significance testing."
-        )
+    path = Path(args.results_file)
+    blob = json.loads(path.read_text(encoding="utf-8"))
+
+    # Prefer the saved ranked runs: they allow ANY metric at ANY cutoff to be
+    # tested without repeating retrieval. Fall back to the stored per-query
+    # nDCG@10 only when a runs file is absent.
+    runs_path = path.with_name(path.stem + "_runs.json")
+    if runs_path.exists():
+        runs = json.loads(runs_path.read_text(encoding="utf-8"))["runs"]
+        ds = load(blob["dataset"], Path(args.data_dir))
+        pq = {
+            label: per_query_scores(run, ds.qrels, args.metric, args.k)
+            for label, run in runs.items()
+        }
+        source = f"{runs_path.name} ({args.metric}@{args.k}, recomputed)"
+    else:
+        pq = blob.get("per_query_ndcg10")
+        if not pq:
+            sys.exit(
+                f"Neither {runs_path.name} nor per_query_ndcg10 found. "
+                "Re-run that suite to enable significance testing."
+            )
+        if (args.metric, args.k) != ("ndcg", 10):
+            sys.exit("Only ndcg@10 available without a runs file.")
+        source = f"{path.name} (stored ndcg@10)"
+    print(f"source: {source}")
 
     labels = list(pq)
     pairs = (
@@ -48,7 +75,7 @@ def main():
         else list(combinations(labels, 2))
     )
 
-    print(f"metric: nDCG@10   queries: {len(next(iter(pq.values())))}   "
+    print(f"metric: {args.metric}@{args.k}   queries: {len(next(iter(pq.values())))}   "
           f"alpha: {args.alpha}")
     print("paired bootstrap CI (10k resamples) + paired randomisation test (10k)\n")
 

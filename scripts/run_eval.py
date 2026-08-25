@@ -113,7 +113,7 @@ def suite_models(ds):
         yield model_name.split("/")[-1], run, dense.index_seconds, dense.query_seconds
 
 
-def suite_rerank(ds):
+def suite_rerank(ds, depths=(10, 25, 50, 100)):
     """
     Cross-encoder reranking over the hybrid candidate list, swept by depth.
 
@@ -138,7 +138,7 @@ def suite_rerank(ds):
     yield "hybrid (no rerank)", base, index_s, retrieve_s
 
     reranker = CrossEncoderReranker()
-    for depth in (10, 25, 50, 100):
+    for depth in depths:
         run = reranker.rerank(base, ds.queries, ds.corpus, depth=depth, top_k=TOP_K)
         label = (
             f"hybrid + rerank top-{depth} "
@@ -161,6 +161,8 @@ def main():
     ap.add_argument("--data-dir", default="data")
     ap.add_argument("--configs", default="baseline", choices=sorted(SUITES))
     ap.add_argument("--out-dir", default="results")
+    ap.add_argument("--depths", type=int, nargs="+", default=None,
+                    help="rerank suite only: which candidate depths to sweep")
     args = ap.parse_args()
 
     ds = load(args.dataset, Path(args.data_dir))
@@ -169,7 +171,11 @@ def main():
 
     rows = []
     per_query: dict[str, dict[str, float]] = {}
-    for label, run, idx_s, q_s in SUITES[args.configs](ds):
+    runs: dict[str, dict[str, list[str]]] = {}
+    suite = SUITES[args.configs]
+    gen = (suite(ds, depths=tuple(args.depths))
+           if args.configs == "rerank" and args.depths else suite(ds))
+    for label, run, idx_s, q_s in gen:
         scores = evaluate(run, ds.qrels, k_values=K_VALUES, metrics=METRICS)
         scores.update(
             {"index_seconds": round(idx_s, 2), "query_seconds": round(q_s, 3)}
@@ -178,6 +184,7 @@ def main():
         # per-query nDCG@10 is kept so significance tests can run offline
         # without repeating the GPU work that produced the run
         per_query[label] = per_query_scores(run, ds.qrels, "ndcg", 10)
+        runs[label] = {q: list(d) for q, d in run.items()}
         print(
             f"  {label:<44} nDCG@10 {scores['ndcg@10']:.4f}  "
             f"R@100 {scores['recall@100']:.4f}  "
@@ -201,6 +208,13 @@ def main():
             },
             indent=2,
         ),
+        encoding="utf-8",
+    )
+
+    runs_path = out / f"{args.dataset}_{args.configs}_runs.json"
+    runs_path.write_text(
+        json.dumps({"dataset": args.dataset, "suite": args.configs,
+                    "top_k": TOP_K, "runs": runs}),
         encoding="utf-8",
     )
 
