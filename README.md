@@ -111,7 +111,55 @@ metrics behaving as they should:
   `recall@k` divides by total relevant rather than `min(k, n_relevant)` — the
   ceiling is visible instead of being hidden by a flattering denominator.
 
-Not yet run: `--configs models`.
+
+## Embedding model choice — the other thing that matters
+
+Same chunking, same corpus, only the bi-encoder varies.
+
+| Model | nDCG@10 | R@10 | R@100 | MRR@10 | Index |
+|---|---:|---:|---:|---:|---:|
+| all-MiniLM-L6-v2 | 0.6451 | 0.7833 | 0.9250 | 0.6047 | 21.9 s |
+| bge-small-en-v1.5 | 0.7127 | 0.8362 | 0.9417 | 0.6822 | 68.6 s |
+| e5-base-v2 | 0.7194 | 0.8465 | 0.9627 | 0.6840 | 79.5 s |
+| **bge-base-en-v1.5** | **0.7404** | **0.8742** | **0.9667** | **0.7034** | 80.7 s |
+
+| vs bge-small | Δ nDCG@10 | 95% CI | p | Verdict |
+|---|---:|---|---:|---|
+| bge-base-en-v1.5 | +0.0277 | [0.0070, 0.0482] | 0.0101 | **significant** |
+| all-MiniLM-L6-v2 | −0.0676 | [−0.0937, −0.0413] | 0.0001 | **significantly worse** |
+| e5-base-v2 | +0.0067 | [−0.0167, 0.0316] | 0.5878 | not significant |
+
+Model choice is the second lever that survives testing — and the gap between the
+best and worst model here (0.0953 nDCG@10) is larger than every other
+intervention in this project combined.
+
+### The result the whole project points at
+
+`bge-base` is a plain dense retriever: no BM25 index, no fusion, no reranker.
+Tested against the elaborate pipelines:
+
+| bge-base vs | Δ nDCG@10 | p | Verdict |
+|---|---:|---:|---|
+| dense bge-small | +0.0277 | 0.0101 | **significant** |
+| hybrid RRF (BM25 + bge-small) | +0.0205 | 0.1115 | not significant |
+| hybrid + rerank top-10 | +0.0106 | 0.4559 | not significant |
+| hybrid + rerank top-100 | +0.0248 | 0.1063 | not significant |
+
+**Swapping the embedding model matches the entire hybrid-plus-reranking pipeline,
+and cannot be distinguished from it on 300 queries.** It also costs a fraction as
+much to serve: 0.34 s per 300 queries against 560 s for hybrid + rerank top-100,
+and it needs no second index.
+
+The practical reading: on these datasets, effort spent on fusion and reranking
+would have been better spent picking a stronger bi-encoder. That is a cheaper,
+more boring answer than a multi-stage architecture, and it is the one the data
+supports.
+
+Two caveats stated plainly. Non-significance is not proof of equivalence — with
+300 queries this harness cannot resolve differences below roughly 0.03 nDCG@10,
+and several of these gaps sit under that floor. And `bge-base` costs more to
+index (80.7 s vs 68.6 s) and more memory per vector (768 vs 384 dims), which is
+a real trade at corpus sizes far above 5k documents.
 
 ## Why BEIR
 
