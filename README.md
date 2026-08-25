@@ -9,39 +9,70 @@ published ground truth rather than a demo that looks convincing.
 
 ## Results — BEIR SciFact
 
-5,183 docs, 300 test queries. RTX 5060 Laptop (8 GB), torch 2.11+cu128.
-Exact dense search, no ANN. Full output in `results/scifact_baseline.json`.
+5,183 docs, 300 test queries, 1.1 relevant docs/query. RTX 5060 Laptop (8 GB),
+torch 2.11+cu128, exact dense search (no ANN). Raw output in `results/`.
 
 | Config | nDCG@10 | R@10 | R@100 | MRR@10 | Index | Query (300q) |
 |---|---:|---:|---:|---:|---:|---:|
 | BM25 | 0.6762 | 0.8013 | 0.9127 | 0.6413 | 0.8 s | 0.06 s |
 | Dense (bge-small-en-v1.5) | 0.7127 | 0.8362 | 0.9417 | 0.6822 | 68.6 s | 0.34 s |
-| **Hybrid (RRF)** | **0.7198** | **0.8546** | **0.9650** | 0.6823 | 69.4 s | 0.40 s |
+| Hybrid (RRF) | 0.7198 | 0.8546 | 0.9650 | 0.6823 | 69.4 s | 0.40 s |
+| + rerank top-10 | 0.7298 | 0.8546 | 0.9650 | 0.6973 | 69.4 s | 55.8 s |
+| + rerank top-100 | 0.7156 | 0.8471 | 0.9650 | 0.6814 | 69.4 s | 560.6 s |
 
-**Sanity check on the harness.** BM25 at 0.6762 sits close to the BM25 figure
-published for SciFact in the BEIR paper (~0.665 — verify against the paper
-before quoting). Landing within about 0.01 of an independently published number
-is the evidence that the metric code and the BM25 parameters are right. A
-hand-rolled harness that disagreed with published baselines would be measuring
-something else, and every number after it would be worthless.
+### Which of those differences are real
 
-**BM25 costs 1/86th of dense indexing for 94% of its nDCG.** 0.8 s versus 68.6 s
-to build, 0.06 s versus 0.34 s to serve 300 queries. On a corpus this size that
-is not an argument for BM25 — it is the number that tells you what dense
-retrieval is actually buying, which is +0.037 nDCG@10 for two orders of
-magnitude more index time.
+Point estimates on 300 queries are not evidence. Every claim below is a paired
+randomisation test (10k permutations) with a paired bootstrap CI (10k resamples)
+on the per-query nDCG@10 difference. `scripts/compare.py` reproduces all of it.
 
-**Hybrid wins on every metric, and most on recall@100** (0.9127 / 0.9417 →
-0.9650). Lexical and dense fail on different queries, which is the case for
-fusion and is visible here rather than assumed.
+| Comparison | Δ nDCG@10 | 95% CI | p | Verdict |
+|---|---:|---|---:|---|
+| BM25 → dense | +0.0365 | [0.0031, 0.0689] | 0.0297 | **significant** |
+| BM25 → hybrid | +0.0437 | [0.0226, 0.0643] | 0.0002 | **significant** |
+| dense → hybrid | +0.0071 | [−0.0150, 0.0291] | 0.5334 | not significant |
+| whole_doc → chunk256 | +0.0021 | [−0.0041, 0.0092] | 0.5523 | not significant |
+| whole_doc → chunk128 | +0.0013 | [−0.0138, 0.0169] | 0.8629 | not significant |
+| whole_doc → chunk64 | +0.0101 | [−0.0068, 0.0277] | 0.2618 | not significant |
+| hybrid → rerank top-10 | +0.0100 | [−0.0092, 0.0296] | 0.3031 | not significant |
+| hybrid → rerank top-100 | −0.0043 | [−0.0309, 0.0228] | 0.7500 | not significant |
 
-**Where the remaining headroom is.** R@100 = 0.965 against nDCG@10 = 0.720 means
-the right document is already in the top 100 for 96.5% of queries but is not
-ranked highly. That gap is a reranker's job, not a better first-stage retriever's.
-A cross-encoder over the top 100 has a hard ceiling of 0.965 and is the single
-highest-value thing left to build.
+**Exactly one thing measurably matters on SciFact: using a dense retriever
+instead of BM25.** Fusion, chunk size, and cross-encoder reranking are all
+within noise. That is the finding, and it is the opposite of what the point
+estimates suggest.
 
-Not yet run: `--configs chunking`, `--configs models`.
+### What that costs, and what it doesn't buy
+
+**Dense retrieval buys +0.037 nDCG@10 for 86x the index time** — 0.8 s to 68.6 s.
+Real, but that is the exchange rate, and most RAG projects never measure it.
+
+**RRF fusion is not justified by this data.** Hybrid's headline 0.7198 is the
+best number in the table and it is *not* distinguishable from dense alone
+(p = 0.53). It doubles query cost for an effect that cannot be established on
+300 queries. An earlier revision of this README asserted "hybrid wins on every
+metric"; that claim did not survive testing and has been withdrawn.
+
+**Chunk size does nothing here.** Four configurations spanning 5,183 to 22,409
+chunks land within 0.0101 nDCG@10 of each other, none significant. SciFact
+documents are abstracts, so most fit in one chunk regardless. Chunk size is the
+knob most RAG tutorials centre on; on this corpus it is not the lever.
+
+**Cross-encoder reranking does nothing here either — at 560 s.** Reranking the
+top 100 with `bge-reranker-base` scores *below* the un-reranked baseline
+(p = 0.75) while costing 1,400x the retrieval time. A sanity check confirms the
+reranker is working: on 6 sampled queries it ranks the known-relevant document
+above 20 distractors in 5 of them. It is simply not better than the first stage
+it is overwriting — its scores on relevant scientific claim/evidence pairs are
+mostly in the 0.02–0.05 range, which is what a domain mismatch looks like. The
+model is trained largely on MS MARCO-style web QA, not claim verification.
+
+The R@100 = 0.9650 ceiling reported earlier is real and unchanged — the right
+document is in the top 100 for 96.5% of queries. What these results establish is
+that *this* reranker cannot convert that headroom, not that the headroom is
+absent.
+
+Not yet run: `--configs models`, and NFCorpus as a second dataset.
 
 ## Why BEIR
 
