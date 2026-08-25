@@ -72,7 +72,46 @@ document is in the top 100 for 96.5% of queries. What these results establish is
 that *this* reranker cannot convert that headroom, not that the headroom is
 absent.
 
-Not yet run: `--configs models`, and NFCorpus as a second dataset.
+## Does it transfer? — BEIR NFCorpus
+
+One dataset proves nothing. NFCorpus was chosen because it stresses the opposite
+regime: **38.2 relevant documents per query against SciFact's 1.1**, graded
+relevance (grades 1 and 2, not binary), and a different domain (nutrition/medical
+literature rather than scientific claim verification).
+
+3,633 docs, 323 queries.
+
+| Config | nDCG@10 | R@10 | R@100 | MRR@10 | Index |
+|---|---:|---:|---:|---:|---:|
+| BM25 | 0.3184 | 0.1448 | 0.2496 | 0.5200 | 0.6 s |
+| Dense (bge-small-en-v1.5) | 0.3431 | 0.1620 | 0.3110 | 0.5269 | 34.3 s |
+| Hybrid (RRF) | 0.3523 | 0.1652 | 0.3030 | 0.5606 | 34.9 s |
+
+| Comparison | Δ nDCG@10 | 95% CI | p | Verdict |
+|---|---:|---|---:|---|
+| BM25 → dense | +0.0247 | [0.0035, 0.0456] | 0.0206 | **significant** |
+| BM25 → hybrid | +0.0339 | [0.0211, 0.0473] | 0.0001 | **significant** |
+| dense → hybrid | +0.0092 | [−0.0044, 0.0239] | 0.1961 | not significant |
+
+**The conclusion replicates exactly.** Dense significantly beats BM25; hybrid
+significantly beats BM25; hybrid is not distinguishable from dense alone. Same
+three verdicts, on a corpus 35x denser in relevance judgments with graded labels.
+A finding that survives that change of regime is worth more than one tuned into
+existence on a single split.
+
+Two things that do *not* transfer, and are worth noting because they show the
+metrics behaving as they should:
+
+- **Absolute scores are far lower** (nDCG@10 ~0.35 vs ~0.72). With 38 relevant
+  documents competing for 10 slots, the ideal DCG is much larger, so the same
+  retrieval quality scores lower. This is the graded-relevance path in
+  `ndcg_at_k` doing its job.
+- **recall@100 is 0.25–0.31, not 0.94.** Structural: recall@10 here cannot exceed
+  10/38 ≈ 0.26 no matter how good the retriever is. This is exactly why
+  `recall@k` divides by total relevant rather than `min(k, n_relevant)` — the
+  ceiling is visible instead of being hidden by a flattering denominator.
+
+Not yet run: `--configs models`.
 
 ## Why BEIR
 
