@@ -146,3 +146,73 @@ class TestEvaluate:
         got = evaluate(run, qrels, k_values=(1,), metrics=("recall",))
         assert got["recall@1"] == pytest.approx(0.5)   # q2 scored 0, not dropped
         assert got["n_queries_missing_from_run"] == 1.0
+
+
+class TestSignificance:
+    """
+    Statistical machinery gets tested against cases with known answers, because
+    a broken significance test is worse than none — it converts noise into a
+    confident claim.
+    """
+
+    def _mk(self, vals):
+        return {f"q{i}": v for i, v in enumerate(vals)}
+
+    def test_identical_systems_have_zero_difference(self):
+        from src.metrics import paired_bootstrap
+
+        a = self._mk([0.5, 0.7, 0.2, 0.9])
+        got = paired_bootstrap(a, dict(a), n_resamples=500)
+        assert got["mean_diff"] == pytest.approx(0.0)
+        assert got["crosses_zero"] is True
+
+    def test_identical_systems_give_p_of_one(self):
+        from src.metrics import paired_randomisation_test
+
+        a = self._mk([0.5, 0.7, 0.2, 0.9])
+        # every permutation gives |mean diff| = 0 >= observed 0, so p == 1.0
+        assert paired_randomisation_test(a, dict(a), n_permutations=200) == 1.0
+
+    def test_large_consistent_gap_is_significant(self):
+        from src.metrics import paired_bootstrap, paired_randomisation_test
+
+        a = self._mk([0.9] * 40)
+        b = self._mk([0.1] * 40)
+        boot = paired_bootstrap(a, b, n_resamples=2000)
+        assert boot["mean_diff"] == pytest.approx(0.8)
+        assert boot["crosses_zero"] is False
+        assert paired_randomisation_test(a, b, n_permutations=2000) < 0.01
+
+    def test_tiny_noisy_gap_is_not_significant(self):
+        from src.metrics import paired_randomisation_test
+
+        # alternating +0.02 / -0.02 -> mean diff 0, obviously not significant
+        a = self._mk([0.50, 0.54] * 20)
+        b = self._mk([0.52, 0.52] * 20)
+        assert paired_randomisation_test(a, b, n_permutations=2000) > 0.05
+
+    def test_p_value_is_never_exactly_zero(self):
+        """Add-one correction: finite permutations cannot support p == 0."""
+        from src.metrics import paired_randomisation_test
+
+        a = self._mk([1.0] * 50)
+        b = self._mk([0.0] * 50)
+        assert paired_randomisation_test(a, b, n_permutations=100) > 0.0
+
+    def test_is_deterministic_under_fixed_seed(self):
+        from src.metrics import paired_randomisation_test
+
+        a = self._mk([0.3, 0.6, 0.1, 0.8, 0.4])
+        b = self._mk([0.2, 0.5, 0.3, 0.7, 0.5])
+        p1 = paired_randomisation_test(a, b, n_permutations=500, seed=7)
+        p2 = paired_randomisation_test(a, b, n_permutations=500, seed=7)
+        assert p1 == p2
+
+    def test_per_query_scores_excludes_unjudged_queries(self):
+        from src.metrics import per_query_scores
+
+        run = {"q1": ["d1"], "q2": ["x"]}
+        qrels = {"q1": {"d1": 1}, "q2": {"d9": 0}}
+        got = per_query_scores(run, qrels, metric="ndcg", k=10)
+        assert set(got) == {"q1"}
+        assert got["q1"] == pytest.approx(1.0)

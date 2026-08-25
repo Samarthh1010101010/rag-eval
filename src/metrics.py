@@ -174,3 +174,109 @@ def evaluate(
         )
     )
     return out
+
+
+# --------------------------------------------------------------------------
+# Significance testing
+#
+# With 300 queries, a difference of 0.01 nDCG between two configurations is
+# well inside the range that resampling the query set could produce by chance.
+# Reporting point estimates alone would let any of the chunking configurations
+# be declared a winner. These functions make the claim testable instead.
+#
+# The paired randomisation test is the one Smucker, Allan & Carterette (2007)
+# recommend for IR: it makes no distributional assumption and respects the
+# pairing, since both systems are evaluated on exactly the same queries.
+# --------------------------------------------------------------------------
+
+
+def per_query_scores(
+    run: Mapping[str, Sequence[str]],
+    qrels: Mapping[str, Qrels],
+    metric: str = "ndcg",
+    k: int = 10,
+) -> dict[str, float]:
+    """Score every query individually, so two runs can be compared pairwise."""
+    fn = METRICS[metric]
+    out = {}
+    for qid, q_qrels in qrels.items():
+        if _n_relevant(q_qrels) == 0:
+            continue
+        out[qid] = fn(run.get(qid, []), q_qrels, k)
+    return out
+
+
+def paired_bootstrap(
+    a: Mapping[str, float],
+    b: Mapping[str, float],
+    n_resamples: int = 10000,
+    seed: int = 42,
+    confidence: float = 0.95,
+) -> dict[str, float]:
+    """
+    Bootstrap confidence interval on the mean per-query difference (a - b).
+
+    Queries are resampled with replacement as units. If the interval contains
+    zero, the two systems are not distinguishable on this query set.
+    """
+    import random
+
+    qids = sorted(set(a) & set(b))
+    if not qids:
+        return {"n": 0}
+    diffs = [a[q] - b[q] for q in qids]
+    n = len(diffs)
+    observed = sum(diffs) / n
+
+    rng = random.Random(seed)
+    means = []
+    for _ in range(n_resamples):
+        means.append(sum(diffs[rng.randrange(n)] for _ in range(n)) / n)
+    means.sort()
+
+    lo_i = int((1 - confidence) / 2 * n_resamples)
+    hi_i = int((1 + confidence) / 2 * n_resamples) - 1
+    return {
+        "n": n,
+        "mean_diff": observed,
+        "ci_low": means[lo_i],
+        "ci_high": means[hi_i],
+        "crosses_zero": means[lo_i] <= 0.0 <= means[hi_i],
+    }
+
+
+def paired_randomisation_test(
+    a: Mapping[str, float],
+    b: Mapping[str, float],
+    n_permutations: int = 10000,
+    seed: int = 42,
+) -> float:
+    """
+    Two-sided paired randomisation test. Returns a p-value.
+
+    Under the null hypothesis the two systems are interchangeable, so for each
+    query the labels 'a' and 'b' can be swapped freely. Swapping them at random
+    many times builds the null distribution of the mean difference; the p-value
+    is how often that distribution is at least as extreme as what was observed.
+    """
+    import random
+
+    qids = sorted(set(a) & set(b))
+    if not qids:
+        return float("nan")
+    diffs = [a[q] - b[q] for q in qids]
+    n = len(diffs)
+    observed = abs(sum(diffs) / n)
+
+    rng = random.Random(seed)
+    at_least_as_extreme = 0
+    for _ in range(n_permutations):
+        total = 0.0
+        for d in diffs:
+            total += d if rng.random() < 0.5 else -d
+        if abs(total / n) >= observed - 1e-12:
+            at_least_as_extreme += 1
+
+    # add-one correction: a p-value of exactly 0 is not supportable from a
+    # finite number of permutations
+    return (at_least_as_extreme + 1) / (n_permutations + 1)

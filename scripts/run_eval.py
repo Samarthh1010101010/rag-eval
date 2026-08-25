@@ -22,7 +22,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.data import load                                          # noqa: E402
-from src.metrics import evaluate                                   # noqa: E402
+from src.metrics import evaluate, per_query_scores                 # noqa: E402
+from src.rerank import CrossEncoderReranker                        # noqa: E402
 from src.retrievers import (                                       # noqa: E402
     BM25Retriever,
     DenseRetriever,
@@ -112,7 +113,46 @@ def suite_models(ds):
         yield model_name.split("/")[-1], run, dense.index_seconds, dense.query_seconds
 
 
-SUITES = {"baseline": suite_baseline, "chunking": suite_chunking, "models": suite_models}
+def suite_rerank(ds):
+    """
+    Cross-encoder reranking over the hybrid candidate list, swept by depth.
+
+    The hybrid run is built once and reused for every depth, so the only thing
+    varying is the reranker. Reranking cannot raise recall@100 above the first
+    stage's 0.9650 — that number is reported alongside nDCG@10 precisely so the
+    reranker is seen moving ranking quality and not retrieval coverage.
+    """
+    chunks = chunk_documents(ds.corpus, max_words=None)
+
+    bm25 = BM25Retriever().index(chunks)
+    bm25_run = bm25.search(ds.queries, k=TOP_K)
+    dense = DenseRetriever(
+        model_name="BAAI/bge-small-en-v1.5",
+        query_prefix="Represent this sentence for searching relevant passages: ",
+    ).index(chunks)
+    dense_run = dense.search(ds.queries, k=TOP_K)
+    base = reciprocal_rank_fusion([bm25_run, dense_run], k=TOP_K)
+    index_s = bm25.index_seconds + dense.index_seconds
+    retrieve_s = bm25.query_seconds + dense.query_seconds
+
+    yield "hybrid (no rerank)", base, index_s, retrieve_s
+
+    reranker = CrossEncoderReranker()
+    for depth in (10, 25, 50, 100):
+        run = reranker.rerank(base, ds.queries, ds.corpus, depth=depth, top_k=TOP_K)
+        label = (
+            f"hybrid + rerank top-{depth} "
+            f"({reranker.pairs_scored:,} pairs, {reranker.rerank_seconds:.1f}s)"
+        )
+        yield label, run, index_s, retrieve_s + reranker.rerank_seconds
+
+
+SUITES = {
+    "baseline": suite_baseline,
+    "chunking": suite_chunking,
+    "models": suite_models,
+    "rerank": suite_rerank,
+}
 
 
 def main():
@@ -128,12 +168,16 @@ def main():
     print()
 
     rows = []
+    per_query: dict[str, dict[str, float]] = {}
     for label, run, idx_s, q_s in SUITES[args.configs](ds):
         scores = evaluate(run, ds.qrels, k_values=K_VALUES, metrics=METRICS)
         scores.update(
             {"index_seconds": round(idx_s, 2), "query_seconds": round(q_s, 3)}
         )
         rows.append({"config": label, **scores})
+        # per-query nDCG@10 is kept so significance tests can run offline
+        # without repeating the GPU work that produced the run
+        per_query[label] = per_query_scores(run, ds.qrels, "ndcg", 10)
         print(
             f"  {label:<44} nDCG@10 {scores['ndcg@10']:.4f}  "
             f"R@100 {scores['recall@100']:.4f}  "
@@ -153,6 +197,7 @@ def main():
                 "top_k": TOP_K,
                 "env": _env(),
                 "results": rows,
+                "per_query_ndcg10": per_query,
             },
             indent=2,
         ),
