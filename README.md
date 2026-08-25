@@ -221,7 +221,23 @@ scripts/run_eval.py suite runner -> results/<dataset>_<suite>.json
 tests/              metric correctness tests
 ```
 
+## Setup
+
+Needs a CUDA GPU for the dense/rerank suites (an 8 GB laptop card is enough);
+everything runs on CPU too, more slowly. `torch` must come from the CUDA index
+or it installs the CPU build:
+
+```bash
+python -m venv .venv && .venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cu128
+```
+
+```bash
+.venv/Scripts/python -m pip install -r requirements.txt
+```
+
 ## Run
+
+Datasets download themselves on first use (~3 MB each) into `data/`:
 
 ```bash
 python -m src.data --dataset scifact --data-dir data
@@ -241,6 +257,17 @@ python scripts/run_eval.py --dataset scifact --configs chunking
 
 ```bash
 python scripts/run_eval.py --dataset scifact --configs models
+```
+
+```bash
+python scripts/run_eval.py --dataset scifact --configs rerank --depths 10 100
+```
+
+Significance-test any suite. Recomputes per-query scores from the saved ranked
+runs, so it needs no GPU and can test any metric at any cutoff:
+
+```bash
+python scripts/compare.py results/scifact_baseline.json
 ```
 
 ## Not done yet
