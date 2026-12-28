@@ -29,12 +29,16 @@ class LLM(Protocol):
 
 
 class GeminiLLM:
-    def __init__(self, model: str | None = None, api_key: str | None = None, retries: int = 3):
-        self.model = model or os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    def __init__(self, model: str | None = None, api_key: str | None = None, retries: int = 5,
+                 min_interval: float | None = None):
+        self.model = model or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         if not self.api_key:
             raise RuntimeError("Set GEMINI_API_KEY")
         self.retries = retries
+        # seconds between requests, to stay under a per-minute quota
+        self.min_interval = float(os.getenv("GEMINI_MIN_INTERVAL", "0")) if min_interval is None else min_interval
+        self._last = 0.0
 
     def generate(self, system, contents, tools=None) -> Reply:
         body: dict[str, Any] = {
@@ -44,19 +48,29 @@ class GeminiLLM:
         if tools:
             body["tools"] = [{"functionDeclarations": tools}]
 
+        return parse_reply(self._post(body))
+
+    def _post(self, body: dict) -> dict:
+        failure = ""
         for attempt in range(self.retries):
-            r = requests.post(
-                URL.format(model=self.model),
-                headers={"x-goog-api-key": self.api_key},
-                json=body,
-                timeout=60,
-            )
-            if r.status_code in (429, 500, 502, 503) and attempt < self.retries - 1:
-                time.sleep(2 ** (attempt + 1))
-                continue
-            r.raise_for_status()
-            break
-        return parse_reply(r.json())
+            time.sleep(max(0.0, self._last + self.min_interval - time.monotonic()))
+            self._last = time.monotonic()
+            try:
+                r = requests.post(URL.format(model=self.model), json=body, timeout=90,
+                                  headers={"x-goog-api-key": self.api_key})
+            except (requests.Timeout, requests.ConnectionError) as exc:
+                failure, wait = type(exc).__name__, 2 ** (attempt + 1)
+            else:
+                if r.ok:
+                    return r.json()
+                failure = f"HTTP {r.status_code}: {r.text[:600]}"
+                if r.status_code not in (429, 500, 502, 503, 504):
+                    break
+                # a per-minute quota needs a much longer pause than a brief outage
+                wait = 30 * (attempt + 1) if r.status_code == 429 else 2 ** (attempt + 1)
+            if attempt < self.retries - 1:
+                time.sleep(wait)
+        raise RuntimeError(f"Gemini request failed ({self.model}): {failure}")
 
 
 def parse_reply(data: dict) -> Reply:

@@ -80,7 +80,7 @@ def main() -> None:
     ds = load(args.dataset, Path("data"))
     llm = GeminiLLM()
     agent = Agent(llm, build_index(ds.corpus, args.retriever))
-    rows, failed = [], 0
+    rows, failed, in_a_row = [], 0, 0
     for qid in sorted(ds.queries)[: args.limit]:
         try:
             r = agent.ask(ds.queries[qid]).to_dict()
@@ -88,10 +88,15 @@ def main() -> None:
             if args.judge and r["citations"]:
                 r["supported"] = judge(llm, r["answer"], ds.corpus)
             rows.append(r)
-            print(f"{len(rows):4d} {r['status']:13s} {r['latency_seconds']:.1f}s")
+            in_a_row = 0
+            print(f"{len(rows):4d} {r['status']:13s} {r['latency_seconds']:.1f}s", flush=True)
         except Exception as exc:
             failed += 1
-            print(f"  query {qid} failed: {exc}")
+            in_a_row += 1
+            print(f"  query {qid} failed: {exc}", flush=True)
+            if in_a_row == 3:                  # quota used up or service down
+                print("stopping after 3 failures in a row")
+                break
         time.sleep(args.sleep)
 
     if not rows:

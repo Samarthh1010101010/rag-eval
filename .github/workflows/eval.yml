@@ -20,7 +20,9 @@ jobs:
       - name: Evaluate
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python scripts/run_rag_eval.py --limit 20 --judge --sleep 10
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          GEMINI_MIN_INTERVAL: "5"
+        run: python -u scripts/run_rag_eval.py --limit 20 --judge
       - name: Save results to the branch
         run: |
           git config user.name "github-actions[bot]"

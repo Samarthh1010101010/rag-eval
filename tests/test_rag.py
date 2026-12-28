@@ -143,3 +143,27 @@ def test_demo_mode_end_to_end(tmp_path, monkeypatch):
     bad = client.post("/ask", json={"question": "Who won the football match?"}).json()
     assert bad["status"] == "abstained"
     assert "Reviewer queue" in client.get("/").text
+
+
+def test_gemini_retries_timeouts(monkeypatch):
+    import requests
+
+    from src import llm
+
+    class OK:
+        ok = True
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": "hi"}]}}]}
+
+    outcomes = [requests.Timeout(), OK()]
+
+    def post(*args, **kwargs):
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(llm.requests, "post", post)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    assert llm.GeminiLLM(api_key="x", min_interval=0).generate("s", []).text == "hi"
