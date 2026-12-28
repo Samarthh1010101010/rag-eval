@@ -270,14 +270,38 @@ runs, so it needs no GPU and can test any metric at any cutoff:
 python scripts/compare.py results/scifact_baseline.json
 ```
 
+## Cited answers on top of retrieval
+
+```
+question -> retrieve -> Gemini (may call search_literature / get_document)
+         -> citation check (one repair) -> review rules -> answer | abstain | hold for a human
+         -> hash-chained audit log
+```
+
+| Piece | File |
+|---|---|
+| Tool-calling loop | `src/agent.py`, `src/tools.py` |
+| Citation check, review rules | `src/guardrails.py` |
+| Audit trail | `src/audit.py` |
+| API with reviewer approval and metrics | `app/api.py` |
+| MCP server | `mcp_server.py` |
+| End-to-end evaluation | `scripts/run_rag_eval.py` |
+
+```bash
+pip install -r requirements-app.txt
+export GEMINI_API_KEY=...  REVIEWER_KEY=...      # PowerShell: $env:GEMINI_API_KEY="..."
+uvicorn app.api:create_app --factory
+python scripts/run_rag_eval.py --limit 50 --judge
+```
+
+`RETRIEVER=bm25` (default) needs no GPU; `dense` and `hybrid` need `requirements.txt` as well.
+
+**Limits.** No end-to-end results are reported yet. The review rules are regular
+expressions and will miss rephrasings. A valid citation does not prove support.
+`/ask` has no authentication or rate limit, so do not expose it publicly as is.
+
 ## Not done yet
 
-Stated so the gaps are not mistaken for completeness:
-
-- No reranker. A cross-encoder over the top 100 is the single biggest expected
-  nDCG gain and is not implemented.
-- No generation. This is retrieval and its measurement only; answer synthesis,
-  groundedness and faithfulness scoring are out of scope so far.
-- One dataset. Conclusions from SciFact alone do not transfer — FiQA and
-  NFCorpus are wired into `src/data.py` but not yet run.
+- FiQA is wired into `src/data.py` but not yet run.
 - No ANN comparison. Justified above at this corpus size, unmeasured beyond it.
+- End-to-end answer quality has not been measured on a full run.
