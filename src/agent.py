@@ -36,6 +36,10 @@ class Result:
         return asdict(self)
 
 
+def _is_abstention(answer: str) -> bool:
+    return answer.strip().strip(".*`'\" ") == ABSTAIN
+
+
 def _user(text: str) -> dict:
     return {"role": "user", "parts": [{"text": text}]}
 
@@ -75,7 +79,7 @@ class Agent:
         # still asking for tools after max_steps means there is no answer to release
         answer = ABSTAIN if reply.calls else reply.text
 
-        if answer.strip() != ABSTAIN:
+        if not _is_abstention(answer):
             check = check_citations(answer, box.seen)
             if not check["ok"]:                        # one chance to repair
                 contents.append(reply.content)
@@ -84,7 +88,7 @@ class Agent:
                     f"document id. Allowed ids: {box.seen}. Reply {ABSTAIN} if you cannot."))
                 answer = generate(None).text
 
-        if answer.strip() == ABSTAIN:
+        if _is_abstention(answer):
             status, cited = "abstained", []
             answer = "The retrieved literature does not answer this question."
         else:

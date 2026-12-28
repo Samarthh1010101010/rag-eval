@@ -41,7 +41,7 @@ class SearchIndex:
 
 
 class Toolbox:
-    def __init__(self, index: SearchIndex, k: int = 5, snippet_chars: int = 700):
+    def __init__(self, index: SearchIndex, k: int = 5, snippet_chars: int = 2500):
         self.index = index
         self.k = k
         self.snippet_chars = snippet_chars

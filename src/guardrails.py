@@ -19,7 +19,13 @@ REVIEW_RULES = {
     "off_label": r"\boff[- ]label\b",
 }
 
-CITATION = re.compile(r"\[([A-Za-z0-9_\-]+)\]")
+# one id or a comma-separated list: [12345] or [12345, 67890]
+CITATION = re.compile(r"\[\s*([A-Za-z0-9_\-]+(?:\s*[,;]\s*[A-Za-z0-9_\-]+)*)\s*\]")
+
+
+def cited_ids(text: str) -> list[str]:
+    ids = [i for group in CITATION.findall(text) for i in re.split(r"\s*[,;]\s*", group)]
+    return list(dict.fromkeys(ids))
 
 
 def review_reasons(question: str) -> list[str]:
@@ -28,12 +34,12 @@ def review_reasons(question: str) -> list[str]:
 
 def sentences(text: str) -> list[str]:
     # a citation written after the full stop belongs to the sentence before it
-    text = re.sub(r"([.!?])(\s*)((?:\[[A-Za-z0-9_\-]+\]\s*)+)", r" \3\1 ", text)
+    text = re.sub(r"([.!?])(\s*)((?:\[[A-Za-z0-9_,; \-]+\]\s*)+)", r" \3\1 ", text)
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if re.search(r"\w", s)]
 
 
 def check_citations(answer: str, allowed: list[str]) -> dict:
-    cited = list(dict.fromkeys(CITATION.findall(answer)))
+    cited = cited_ids(answer)
     unknown = [c for c in cited if c not in allowed]
     uncited = [s for s in sentences(answer) if not CITATION.search(s)]
     return {"cited": cited, "unknown": unknown, "uncited": uncited,

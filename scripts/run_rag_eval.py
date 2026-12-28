@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.guardrails import CITATION, sentences  # noqa: E402
+from src.guardrails import cited_ids, sentences  # noqa: E402
 
 JUDGE = ("You check citations. Reply with exactly SUPPORTED or UNSUPPORTED: "
          "is the sentence supported by the documents?")
@@ -26,7 +26,7 @@ JUDGE = ("You check citations. Reply with exactly SUPPORTED or UNSUPPORTED: "
 def judge(llm, answer: str, corpus: dict) -> list[bool]:
     verdicts = []
     for s in sentences(answer):
-        docs = "\n\n".join(corpus[i].get("text", "") for i in CITATION.findall(s) if i in corpus)
+        docs = "\n\n".join(corpus[i].get("text", "") for i in cited_ids(s) if i in corpus)
         if not docs:
             verdicts.append(False)
             continue

@@ -167,3 +167,14 @@ def test_gemini_retries_timeouts(monkeypatch):
     monkeypatch.setattr(llm.requests, "post", post)
     monkeypatch.setattr(llm.time, "sleep", lambda s: None)
     assert llm.GeminiLLM(api_key="x", min_interval=0).generate("s", []).text == "hi"
+
+
+def test_grouped_citations():
+    check = check_citations("Statins inhibit synthesis [1, 3].", ["1", "3"])
+    assert check["ok"] and check["cited"] == ["1", "3"]
+    assert not check_citations("Statins inhibit synthesis [1, 999].", ["1"])["ok"]
+
+
+def test_abstention_with_punctuation():
+    a, _ = agent("INSUFFICIENT_EVIDENCE.")
+    assert a.ask("aspirin platelet").status == "abstained"
