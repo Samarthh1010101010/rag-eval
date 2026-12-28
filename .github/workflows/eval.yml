@@ -1,0 +1,30 @@
+# Runs the end-to-end evaluation on GitHub's machines with the GEMINI_API_KEY secret.
+# Start it by changing .github/run-eval and pushing to fde-rag.
+name: rag-eval-run
+on:
+  push:
+    branches: [fde-rag]
+    paths: [.github/run-eval]
+permissions:
+  contents: write
+concurrency: rag-eval-run
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -r requirements-app.txt
+      - name: Evaluate
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/run_rag_eval.py --limit 20 --judge --sleep 10
+      - name: Save results to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/scifact_rag_bm25.json
+          git commit -m "Add end-to-end evaluation results"
+          git push

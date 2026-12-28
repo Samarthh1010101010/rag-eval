@@ -94,6 +94,9 @@ def main() -> None:
             print(f"  query {qid} failed: {exc}")
         time.sleep(args.sleep)
 
+    if not rows:
+        sys.exit(f"all {failed} queries failed; nothing written")
+
     out = {"dataset": args.dataset, "retriever": args.retriever, "model": llm.model,
            "failed": failed, "summary": score(rows), "rows": rows}
     path = Path("results") / f"{args.dataset}_rag_{args.retriever}.json"
