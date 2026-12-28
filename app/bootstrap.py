@@ -1,6 +1,7 @@
 """Build the search index once. RETRIEVER=bm25 needs no torch; hybrid adds a dense retriever."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -27,5 +28,8 @@ def build_index(corpus: dict, mode: str | None = None) -> SearchIndex:
 
 
 def default_index() -> SearchIndex:
-    ds = load(os.getenv("DATASET", "scifact"), Path(os.getenv("DATA_DIR", "data")))
-    return build_index(ds.corpus)
+    name = os.getenv("DATASET", "scifact")
+    if name == "sample":
+        path = Path(__file__).resolve().parent.parent / "sample" / "corpus.json"
+        return build_index(json.loads(path.read_text(encoding="utf-8")))
+    return build_index(load(name, Path(os.getenv("DATA_DIR", "data"))).corpus)

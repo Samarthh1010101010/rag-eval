@@ -132,3 +132,14 @@ def test_mcp_exposes_tools():
 
     names = {t.name for t in asyncio.run(mcp.list_tools())}
     assert names == {"search_literature", "get_document"}
+
+
+def test_demo_mode_end_to_end(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM", "demo")
+    monkeypatch.setenv("DATASET", "sample")
+    client = TestClient(create_app(audit=AuditLog(str(tmp_path / "a.db")), reviewer_key="k"))
+    good = client.post("/ask", json={"question": "Do statins reduce LDL cholesterol?"}).json()
+    assert good["status"] == "answered" and good["citations"] == ["s3"]
+    bad = client.post("/ask", json={"question": "Who won the football match?"}).json()
+    assert bad["status"] == "abstained"
+    assert "Reviewer queue" in client.get("/").text

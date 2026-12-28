@@ -4,6 +4,7 @@ COPY requirements-app.txt .
 RUN pip install --no-cache-dir -r requirements-app.txt
 COPY src src
 COPY app app
+COPY sample sample
 RUN useradd -m app && mkdir data && chown -R app /srv
 USER app
 EXPOSE 8000

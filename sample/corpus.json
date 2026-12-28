@@ -1,0 +1,8 @@
+{
+ "s1": {"title": "Aspirin and platelets", "text": "Aspirin irreversibly inhibits cyclooxygenase in platelets, which reduces platelet aggregation."},
+ "s2": {"title": "Metformin mechanism", "text": "Metformin lowers blood glucose mainly by reducing glucose production in the liver."},
+ "s3": {"title": "Statins", "text": "Statins reduce LDL cholesterol by inhibiting the enzyme HMG-CoA reductase."},
+ "s4": {"title": "Penicillin", "text": "Penicillin kills susceptible bacteria by disrupting the synthesis of their cell walls."},
+ "s5": {"title": "Insulin", "text": "Insulin promotes the uptake of glucose into muscle and fat cells."},
+ "s6": {"title": "ACE inhibitors", "text": "ACE inhibitors lower blood pressure by reducing the formation of angiotensin II."}
+}

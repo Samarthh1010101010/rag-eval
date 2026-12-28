@@ -284,6 +284,7 @@ question -> retrieve -> Gemini (may call search_literature / get_document)
 | Citation check, review rules | `src/guardrails.py` |
 | Audit trail | `src/audit.py` |
 | API with reviewer approval and metrics | `app/api.py` |
+| Web page | `app/static/index.html` |
 | MCP server | `mcp_server.py` |
 | End-to-end evaluation | `scripts/run_rag_eval.py` |
 
@@ -295,6 +296,14 @@ python scripts/run_rag_eval.py --limit 50 --judge
 ```
 
 `RETRIEVER=bm25` (default) needs no GPU; `dense` and `hybrid` need `requirements.txt` as well.
+
+Open http://127.0.0.1:8000 for the web page. To try it with no API key and no
+download, set `LLM=demo` and `DATASET=sample`: a six-document sample and a
+stand-in that quotes retrieved text (not a language model).
+
+```bash
+LLM=demo DATASET=sample REVIEWER_KEY=change-me uvicorn app.api:create_app --factory
+```
 
 **Limits.** No end-to-end results are reported yet. The review rules are regular
 expressions and will miss rephrasings. A valid citation does not prove support.

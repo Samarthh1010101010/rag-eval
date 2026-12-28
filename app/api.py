@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import hmac
 import os
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 
@@ -27,9 +29,10 @@ def create_app(agent=None, audit=None, reviewer_key: str | None = None) -> FastA
     if agent is None:
         from app.bootstrap import default_index
         from src.agent import Agent
-        from src.llm import GeminiLLM
+        from src.llm import ExtractiveLLM, GeminiLLM
 
-        agent = Agent(GeminiLLM(), default_index())
+        llm = ExtractiveLLM() if os.getenv("LLM") == "demo" else GeminiLLM()
+        agent = Agent(llm, default_index())
     if audit is None:
         from src.audit import AuditLog
 
@@ -40,6 +43,10 @@ def create_app(agent=None, audit=None, reviewer_key: str | None = None) -> FastA
     def reviewer_only(x_reviewer_key: str = Header(default="")):
         if not key or not hmac.compare_digest(x_reviewer_key.encode(), key.encode()):
             raise HTTPException(401, "reviewer key required")
+
+    @app.get("/", include_in_schema=False)
+    def home():
+        return FileResponse(Path(__file__).parent / "static" / "index.html")
 
     @app.post("/ask")
     def ask(q: Question):

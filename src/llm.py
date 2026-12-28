@@ -1,7 +1,9 @@
 """Minimal Gemini client with function calling. Uses the REST API so the request is visible."""
 from __future__ import annotations
 
+import json
 import os
+import re
 import time
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -69,3 +71,25 @@ def parse_reply(data: dict) -> Reply:
         input_tokens=usage.get("promptTokenCount", 0),
         output_tokens=usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0),
     )
+
+
+class ExtractiveLLM:
+    """
+    Demo stand-in that needs no API key. It is not a language model: it quotes the
+    retrieved sentence sharing the most words with the question, or abstains.
+    """
+
+    model = "extractive-demo"
+
+    def generate(self, system, contents, tools=None) -> Reply:
+        prompt = contents[0]["parts"][0]["text"]
+        question, _, docs = prompt.partition("\n\nRetrieved documents:\n")
+        words = lambda t: {w for w in re.findall(r"[a-z]{4,}", t.lower())} - {"does", "what", "which", "question"}
+        wanted = words(question)
+        best, answer = 1, "INSUFFICIENT_EVIDENCE"
+        for doc in json.loads(docs)["results"]:
+            for sentence in re.split(r"(?<=[.!?])\s+", doc["text"].strip()):
+                overlap = len(wanted & words(sentence))
+                if overlap > best:
+                    best, answer = overlap, f"{sentence.rstrip('.!?')} [{doc['doc_id']}]."
+        return Reply({"role": "model", "parts": [{"text": answer}]}, answer, [])
