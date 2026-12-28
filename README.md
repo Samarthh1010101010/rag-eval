@@ -305,12 +305,31 @@ stand-in that quotes retrieved text (not a language model).
 LLM=demo DATASET=sample REVIEWER_KEY=change-me uvicorn app.api:create_app --factory
 ```
 
-**Limits.** No end-to-end results are reported yet. The review rules are regular
-expressions and will miss rephrasings. A valid citation does not prove support.
-`/ask` has no authentication or rate limit, so do not expose it publicly as is.
+### End-to-end check (small sample)
+
+First 20 SciFact test claims by id, BM25 retrieval, `gemini-3.5-flash-lite`
+(`results/scifact_rag_bm25.json`).
+
+| Measure | Value |
+|---|---:|
+| Retrieval hit rate (top 5 plus tool searches) | 0.80 |
+| Citation precision / recall against qrels | 0.73 / 0.40 |
+| Abstention rate | 0.45 |
+| Faithfulness (same model as judge, answered claims only) | 1.00 |
+
+Twenty claims are far too few to compare systems. The faithfulness score is the
+model grading itself and has not been checked by hand. An earlier run on the
+same claims exposed two bugs (grouped citations rejected, abstracts truncated),
+which were fixed before this one. Latency in the results file includes pauses
+for the rate limit.
+
+**Limits.** The review rules are regular expressions and will miss rephrasings.
+A valid citation does not prove support. `/ask` has no authentication or rate
+limit, so do not expose it publicly as is.
 
 ## Not done yet
 
 - FiQA is wired into `src/data.py` but not yet run.
 - No ANN comparison. Justified above at this corpus size, unmeasured beyond it.
-- End-to-end answer quality has not been measured on a full run.
+- End-to-end quality is measured on 20 claims only, not the full 300.
+- The model abstained on several claims where a relevant abstract was retrieved; not yet investigated.
