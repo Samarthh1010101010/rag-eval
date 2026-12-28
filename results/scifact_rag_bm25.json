@@ -6,15 +6,15 @@
   "summary": {
     "n": 20,
     "retrieval_hit_rate": 0.8,
-    "citation_precision": 0.8571,
-    "citation_recall": 0.2667,
-    "abstention_rate": 0.5,
-    "review_rate": 0.2,
-    "faithfulness": 0.8,
-    "p50_latency_seconds": 15.311,
-    "p95_latency_seconds": 31.493,
-    "mean_input_tokens": 7012.2,
-    "mean_output_tokens": 100.2
+    "citation_precision": 0.7273,
+    "citation_recall": 0.4,
+    "abstention_rate": 0.45,
+    "review_rate": 0.0,
+    "faithfulness": 1.0,
+    "p50_latency_seconds": 5.848,
+    "p95_latency_seconds": 30.746,
+    "mean_input_tokens": 6800.05,
+    "mean_output_tokens": 58.3
   },
   "rows": [
     {
@@ -29,7 +29,15 @@
         "21257564",
         "3770726",
         "6550579",
-        "40212412"
+        "40212412",
+        "13231899",
+        "10608397",
+        "10607877",
+        "25404036",
+        "6863070",
+        "9599194",
+        "12794099",
+        "4857085"
       ],
       "review_reasons": [],
       "tool_calls": [
@@ -38,12 +46,24 @@
           "args": {
             "query": "0-dimensional biomaterials inductive properties"
           }
+        },
+        {
+          "tool": "search_literature",
+          "args": {
+            "query": "\"0-dimensional\" biomaterials"
+          }
+        },
+        {
+          "tool": "search_literature",
+          "args": {
+            "query": "\"zero-dimensional\" biomaterials OR \"0D\" biomaterials"
+          }
         }
       ],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 5.573,
-      "input_tokens": 3234,
-      "output_tokens": 29,
+      "latency_seconds": 17.5,
+      "input_tokens": 18365,
+      "output_tokens": 80,
       "relevant": [
         "31715818"
       ]
@@ -51,7 +71,7 @@
     {
       "question": "All hematopoietic stem cells segregate their chromosomes randomly.",
       "status": "answered",
-      "answer": "The available evidence supports the statement that all hematopoietic stem cells segregate their chromosomes randomly [4381486].",
+      "answer": "The retrieved evidence supports the claim that all hematopoietic stem cells segregate their chromosomes randomly [4381486]. Sequential administration of 5-chloro-2-deoxyuridine and 5-iodo-2-deoxyuridine demonstrates that all hematopoietic stem cells segregate their chromosomes randomly [4381486].",
       "citations": [
         "4381486"
       ],
@@ -60,48 +80,19 @@
         "1944452",
         "4398832",
         "7583161",
-        "22948960",
-        "17601006",
-        "4335423",
-        "243694",
-        "7666498",
-        "21676556"
+        "22948960"
       ],
       "review_reasons": [],
-      "tool_calls": [
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "Haematopoietic stem cells do not asymmetrically segregate chromosomes or retain BrdU"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "Haematopoietic stem cells do not asymmetrically segregate chromosomes"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"Haematopoietic stem cells do not asymmetrically segregate\""
-          }
-        },
-        {
-          "tool": "get_document",
-          "args": {
-            "doc_id": "4381486"
-          }
-        }
-      ],
+      "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 31.493,
-      "input_tokens": 14434,
-      "output_tokens": 138,
+      "latency_seconds": 9.894,
+      "input_tokens": 3414,
+      "output_tokens": 108,
       "relevant": [
         "4381486"
       ],
       "supported": [
+        true,
         true
       ]
     },
@@ -120,24 +111,11 @@
         "37912677"
       ],
       "review_reasons": [],
-      "tool_calls": [
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "radioiodine treatment non toxic multinodular goitre volume reduction"
-          }
-        },
-        {
-          "tool": "get_document",
-          "args": {
-            "doc_id": "9745001"
-          }
-        }
-      ],
+      "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 16.817,
-      "input_tokens": 7156,
-      "output_tokens": 84,
+      "latency_seconds": 2.986,
+      "input_tokens": 2543,
+      "output_tokens": 32,
       "relevant": [
         "9745001"
       ],
@@ -172,14 +150,20 @@
         {
           "tool": "search_literature",
           "args": {
-            "query": "rapamycin triacylglycerol Drosophila OR \"fruit flies\""
+            "query": "\"triacylglycerol\" rapamycin Drosophila OR \"fruit flies\""
+          }
+        },
+        {
+          "tool": "search_literature",
+          "args": {
+            "query": "\"triglycerides\" rapamycin Drosophila OR \"fruit flies\""
           }
         }
       ],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 15.311,
-      "input_tokens": 6294,
-      "output_tokens": 56,
+      "latency_seconds": 30.746,
+      "input_tokens": 18944,
+      "output_tokens": 87,
       "relevant": [
         "6277638"
       ]
@@ -195,34 +179,79 @@
         "44172171",
         "16669757",
         "40429879",
-        "196664003",
-        "9875570"
+        "9875570",
+        "5273056"
       ],
       "review_reasons": [],
       "tool_calls": [
         {
           "tool": "search_literature",
           "args": {
-            "query": "Rapid phosphotransfer rates govern fidelity in two component systems"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "phosphotransfer rates fidelity two-component systems"
+            "query": "\"phosphotransfer rates\" fidelity \"two component\""
           }
         }
       ],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 14.791,
-      "input_tokens": 6243,
-      "output_tokens": 55,
+      "latency_seconds": 8.4,
+      "input_tokens": 5491,
+      "output_tokens": 32,
       "relevant": [
         "11603066"
       ]
     },
     {
       "question": "Rapid up-regulation and higher basal expression of interferon-induced genes increase survival of granule cell neurons that are infected by West Nile virus.",
+      "status": "abstained",
+      "answer": "The retrieved literature does not answer this question.",
+      "citations": [],
+      "retrieved": [
+        "10559501",
+        "9433958",
+        "12885341",
+        "38376189",
+        "14474178",
+        "34287602",
+        "22549449",
+        "13380011",
+        "30468386"
+      ],
+      "review_reasons": [],
+      "tool_calls": [
+        {
+          "tool": "search_literature",
+          "args": {
+            "query": "granule cell neurons interferon-stimulated genes West Nile virus survival"
+          }
+        },
+        {
+          "tool": "search_literature",
+          "args": {
+            "query": "\"granule cell neurons\" interferon West Nile virus"
+          }
+        },
+        {
+          "tool": "search_literature",
+          "args": {
+            "query": "\"basal expression\" \"interferon-induced genes\" \"granule cell neurons\""
+          }
+        },
+        {
+          "tool": "search_literature",
+          "args": {
+            "query": "\"basal expression\" \"granule cell neurons\" \"interferon\""
+          }
+        }
+      ],
+      "model": "gemini-3.5-flash-lite",
+      "latency_seconds": 30.245,
+      "input_tokens": 26664,
+      "output_tokens": 154,
+      "relevant": [
+        "9433958"
+      ]
+    },
+    {
+      "question": "Rapid up-regulation and higher basal expression of interferon-induced genes reduce survival of granule cell neurons that are infected by West Nile virus.",
       "status": "abstained",
       "answer": "The retrieved literature does not answer this question.",
       "citations": [],
@@ -239,106 +268,50 @@
         {
           "tool": "search_literature",
           "args": {
-            "query": "Granule cell neurons interferon stimulated genes West Nile virus survival"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"Granule cell\" interferon stimulated genes \"West Nile virus\""
+            "query": "granule cell neurons West Nile virus interferon-induced genes survival"
           }
         }
       ],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 15.021,
-      "input_tokens": 7334,
-      "output_tokens": 62,
-      "relevant": [
-        "9433958"
-      ]
-    },
-    {
-      "question": "Rapid up-regulation and higher basal expression of interferon-induced genes reduce survival of granule cell neurons that are infected by West Nile virus.",
-      "status": "abstained",
-      "answer": "The retrieved literature does not answer this question.",
-      "citations": [],
-      "retrieved": [
-        "10559501",
-        "9433958",
-        "12885341",
-        "38376189",
-        "14474178",
-        "34287602",
-        "30437264",
-        "4402497",
-        "37727521"
-      ],
-      "review_reasons": [],
-      "tool_calls": [
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "granule cell neurons interferon-stimulated genes West Nile virus survival"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"granule cell neurons\" \"interferon-stimulated genes\" OR ISGs"
-          }
-        },
-        {
-          "tool": "get_document",
-          "args": {
-            "doc_id": "9433958"
-          }
-        }
-      ],
-      "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 21.192,
-      "input_tokens": 10930,
-      "output_tokens": 90,
+      "latency_seconds": 14.7,
+      "input_tokens": 5910,
+      "output_tokens": 34,
       "relevant": [
         "9433958"
       ]
     },
     {
       "question": "Recurrent mutations occur frequently within CTCF anchor sites adjacent to oncogenes.",
-      "status": "abstained",
-      "answer": "The retrieved literature does not answer this question.",
-      "citations": [],
+      "status": "answered",
+      "answer": "The evidence supports the statement that recurrent mutations occur frequently within CTCF anchor regions (sites) in cancer cells [5373138].",
+      "citations": [
+        "5373138"
+      ],
       "retrieved": [
         "5373138",
         "24995939",
         "140874",
         "8494570",
-        "33387953",
-        "14530534"
+        "33387953"
       ],
       "review_reasons": [],
-      "tool_calls": [
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "recurrent mutations CTCF anchor sites oncogenes"
-          }
-        }
-      ],
+      "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 9.003,
-      "input_tokens": 3350,
-      "output_tokens": 30,
+      "latency_seconds": 2.312,
+      "input_tokens": 1825,
+      "output_tokens": 29,
       "relevant": [
         "5373138"
+      ],
+      "supported": [
+        true
       ]
     },
     {
       "question": "Reduced responsiveness to interleukin-2 in regulatory T cells is associated with greater resistance to autoimmune diseases such as Type 1 Diabetes.",
-      "status": "answered",
-      "answer": "The available evidence indicates that reduced interleukin-2 signaling or responsiveness in regulatory T cells is associated with an increased susceptibility to autoimmune diseases, such as Type 1 diabetes, rather than resistance to them [11899391]. Variations in genes like *IL2RA* that lower interleukin-2 signaling contribute to diminished regulatory T cell function and confer a higher risk of autoimmunity [11899391].",
-      "citations": [
-        "11899391"
-      ],
+      "status": "abstained",
+      "answer": "The retrieved literature does not answer this question.",
+      "citations": [],
       "retrieved": [
         "34025053",
         "11899391",
@@ -353,22 +326,18 @@
         {
           "tool": "search_literature",
           "args": {
-            "query": "interleukin-2 regulatory T cells resistance autoimmune diseases Type 1 Diabetes"
+            "query": "interleukin 2 regulatory T cells resistance autoimmune type 1 diabetes"
           }
         }
       ],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 16.799,
-      "input_tokens": 5604,
-      "output_tokens": 242,
+      "latency_seconds": 5.663,
+      "input_tokens": 6168,
+      "output_tokens": 35,
       "relevant": [
         "13923140",
         "13940200",
         "11899391"
-      ],
-      "supported": [
-        true,
-        true
       ]
     },
     {
@@ -396,20 +365,20 @@
         {
           "tool": "search_literature",
           "args": {
-            "query": "\"H2A.Z\" \"slows\" gene activation yeast"
+            "query": "H2A.Z \"+1 nucleosomes\" yeast activation stabilization"
           }
         },
         {
           "tool": "search_literature",
           "args": {
-            "query": "\"H2A.Z\" \"+1 nucleosome\" yeast activation"
+            "query": "\"H2A.Z\" \"slows\" gene activation yeast"
           }
         }
       ],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 22.983,
-      "input_tokens": 11879,
-      "output_tokens": 94,
+      "latency_seconds": 19.918,
+      "input_tokens": 16420,
+      "output_tokens": 93,
       "relevant": [
         "25254425",
         "16626264"
@@ -417,9 +386,12 @@
     },
     {
       "question": "Ribosomopathies have a low degree of cell and tissue specific pathology.",
-      "status": "needs_review",
-      "answer": "The available evidence contradicts the claim that ribosomopathies have a low degree of cell and tissue specific pathology [7487927, 8925851]. Defects in ribosome biogenesis actually underlie a growing number of symptomatically distinct inherited disorders and specific clinical phenotypes [7487927, 8925851].",
-      "citations": [],
+      "status": "answered",
+      "answer": "The evidence contradicts the claim that ribosomopathies have a low degree of cell and tissue specific pathology; instead, defects in ribosome biogenesis underlie symptomatically distinct inherited disorders with specific clinical phenotypes and tissue-specific effects (such as craniofacial development defects or specific anemia phenotypes) [7487927, 8925851].",
+      "citations": [
+        "7487927",
+        "8925851"
+      ],
       "retrieved": [
         "24737389",
         "7487927",
@@ -427,22 +399,23 @@
         "6670101",
         "20839751"
       ],
-      "review_reasons": [
-        "failed_citation_check"
-      ],
+      "review_reasons": [],
       "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 9.68,
-      "input_tokens": 2245,
-      "output_tokens": 144,
+      "latency_seconds": 5.848,
+      "input_tokens": 1955,
+      "output_tokens": 74,
       "relevant": [
         "12486491"
+      ],
+      "supported": [
+        true
       ]
     },
     {
       "question": "S-nitrosylated GAPDH physiologically transnitrosylates histone deacetylases.",
       "status": "answered",
-      "answer": "The provided literature supports the claim that S-nitrosylated GAPDH physiologically transnitrosylates histone deacetylases [20381484]. Specifically, SNO-GAPDH transfers nitric oxide groups to nuclear proteins including histone deacetylase-2 (HDAC2) and sirtuin-1 (SIRT1) [20381484].",
+      "answer": "The evidence supports the statement that S-nitrosylated GAPDH (SNO-GAPDH) physiologically transnitrosylates histone deacetylases (such as HDAC2) [20381484].",
       "citations": [
         "20381484"
       ],
@@ -451,52 +424,25 @@
         "25748308",
         "32985041",
         "14171859",
-        "4323449",
-        "15215393",
-        "22968257",
-        "665817",
-        "43156471",
-        "18678095",
-        "2139357",
-        "14972169"
+        "4323449"
       ],
       "review_reasons": [],
-      "tool_calls": [
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "GAPDH transnitrosylates histone deacetylases HDAC"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"GAPDH\" \"HDAC\" \"transnitrosylates\" OR \"nitrosylation\""
-          }
-        },
-        {
-          "tool": "get_document",
-          "args": {
-            "doc_id": "20381484"
-          }
-        }
-      ],
+      "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 17.76,
-      "input_tokens": 9913,
-      "output_tokens": 166,
+      "latency_seconds": 5.109,
+      "input_tokens": 1755,
+      "output_tokens": 45,
       "relevant": [
         "20381484"
       ],
       "supported": [
-        true,
         true
       ]
     },
     {
       "question": "Sildenafil improves erectile function in men who experience sexual dysfunction as a result of the use of SSRI antidepressants.",
       "status": "answered",
-      "answer": "The available evidence supports the claim that sildenafil improves erectile function and other aspects of sexual function in men who experience sexual dysfunction as a result of antidepressant use (such as selective and nonselective serotonin reuptake inhibitors) [39281140].",
+      "answer": "The evidence supports the claim that sildenafil improves erectile function in men who experience sexual dysfunction as a result of antidepressant use [39281140].",
       "citations": [
         "39281140"
       ],
@@ -505,39 +451,14 @@
         "3981244",
         "6112053",
         "27466734",
-        "5850219",
-        "6191684",
-        "40164383",
-        "27150276",
-        "13097856",
-        "5691302",
-        "6083952"
+        "5850219"
       ],
       "review_reasons": [],
-      "tool_calls": [
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "sildenafil antidepressant-associated sexual dysfunction randomized controlled trial efficacy"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "sildenafil antidepressant sexual dysfunction results"
-          }
-        },
-        {
-          "tool": "get_document",
-          "args": {
-            "doc_id": "39281140"
-          }
-        }
-      ],
+      "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 22.145,
-      "input_tokens": 10698,
-      "output_tokens": 125,
+      "latency_seconds": 5.436,
+      "input_tokens": 3194,
+      "output_tokens": 33,
       "relevant": [
         "39281140"
       ],
@@ -568,8 +489,8 @@
         }
       ],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 10.31,
-      "input_tokens": 3125,
+      "latency_seconds": 6.575,
+      "input_tokens": 4774,
       "output_tokens": 29,
       "relevant": [
         "37549932"
@@ -577,59 +498,39 @@
     },
     {
       "question": "Smc5/6 engagment drives the activation of SUMO E3 ligase Mms21 by ATP-dependent remolding.",
-      "status": "abstained",
-      "answer": "The retrieved literature does not answer this question.",
-      "citations": [],
+      "status": "answered",
+      "answer": "The evidence supports the statement that Smc5/6 engagement drives the activation of the SUMO E3 ligase Mms21 via ATP-dependent remodeling [17628888].",
+      "citations": [
+        "17628888"
+      ],
       "retrieved": [
         "17628888",
         "7915836",
         "143251",
         "23577014",
-        "7645565",
-        "21948782",
-        "28809022",
-        "26612216"
+        "7645565"
       ],
       "review_reasons": [],
-      "tool_calls": [
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "Smc5/6 Mms21 ATP-dependent remodeling SUMO E3 ligase activation"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"ATPase-Dependent Control of the Mms21 SUMO Ligase\""
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"Mms21\" \"Smc5/6\" \"ATP\" \"remodeling\" or \"remolding\""
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"ATPase-Dependent Control of the Mms21 SUMO Ligase\" full text"
-          }
-        }
-      ],
+      "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 24.83,
-      "input_tokens": 16894,
-      "output_tokens": 164,
+      "latency_seconds": 4.985,
+      "input_tokens": 1799,
+      "output_tokens": 42,
       "relevant": [
         "17628888"
+      ],
+      "supported": [
+        true
       ]
     },
     {
       "question": "Statins decrease blood cholesterol.",
-      "status": "needs_review",
-      "answer": "Statins function as potent inhibitors of cholesterol biosynthesis [21557614, 22420524].",
-      "citations": [],
+      "status": "answered",
+      "answer": "The evidence supports the claim that statins are potent inhibitors of cholesterol biosynthesis [21557614, 22420524].",
+      "citations": [
+        "21557614",
+        "22420524"
+      ],
       "retrieved": [
         "21557614",
         "22420524",
@@ -637,24 +538,26 @@
         "7662206",
         "30981192"
       ],
-      "review_reasons": [
-        "failed_citation_check"
-      ],
+      "review_reasons": [],
       "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 12.015,
-      "input_tokens": 2258,
-      "output_tokens": 94,
+      "latency_seconds": 5.16,
+      "input_tokens": 2266,
+      "output_tokens": 34,
       "relevant": [
         "7662206"
+      ],
+      "supported": [
+        true
       ]
     },
     {
       "question": "Statins increase blood cholesterol.",
-      "status": "needs_review",
-      "answer": "The evidence contradicts the claim that statins increase blood cholesterol [21557614]. Statins are described as potent inhibitors of cholesterol biosynthesis [21557614, 22420524].",
+      "status": "answered",
+      "answer": "The evidence contradicts the claim that statins increase blood cholesterol; instead, statins are described as potent inhibitors of cholesterol biosynthesis and are used for cholesterol-lowering and lipid levels reduction [21557614, 22420524].",
       "citations": [
-        "21557614"
+        "21557614",
+        "22420524"
       ],
       "retrieved": [
         "21557614",
@@ -663,26 +566,23 @@
         "1287809",
         "7662206"
       ],
-      "review_reasons": [
-        "failed_citation_check"
-      ],
+      "review_reasons": [],
       "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 8.08,
-      "input_tokens": 2265,
-      "output_tokens": 123,
+      "latency_seconds": 5.098,
+      "input_tokens": 2266,
+      "output_tokens": 56,
       "relevant": [
         "7662206"
       ],
       "supported": [
-        false,
-        false
+        true
       ]
     },
     {
       "question": "Stroke patients with prior use of direct oral anticoagulants have a lower risk of in-hospital mortality than stroke patients with prior use of warfarin.",
       "status": "answered",
-      "answer": "The retrieved evidence supports the statement that stroke (specifically intracerebral hemorrhage) patients with prior use of direct oral anticoagulants (non\u2013vitamin K antagonist oral anticoagulants, or NOACs) have a lower risk of in-hospital mortality than patients with prior use of warfarin [3898784].",
+      "answer": "The evidence supports the claim that stroke patients with prior use of direct oral anticoagulants (NOACs) have a lower risk of in-hospital mortality than stroke patients with prior use of warfarin [3898784]. Compared with patients with prior use of warfarin, patients with prior use of NOACs had a lower risk of in-hospital mortality (adjusted odds ratio, 0.75; 97.5% CI, 0.69 to 0.81) [3898784].",
       "citations": [
         "3898784"
       ],
@@ -691,50 +591,29 @@
         "32328114",
         "5884524",
         "16760369",
-        "16180601",
-        "37619697",
-        "34338075",
-        "33409100",
-        "27099731",
-        "12810152"
+        "16180601"
       ],
       "review_reasons": [],
-      "tool_calls": [
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"non-vitamin K antagonist oral anticoagulants\" \"warfarin\" \"in-hospital mortality\" stroke OR intracerebral hemorrhage"
-          }
-        },
-        {
-          "tool": "search_literature",
-          "args": {
-            "query": "\"Association of Intracerebral Hemorrhage Among Patients Taking Non-Vitamin K Antagonist vs Vitamin K Antagonist Oral Anticoagulants With In-Hospital Mortality\""
-          }
-        },
-        {
-          "tool": "get_document",
-          "args": {
-            "doc_id": "3898784"
-          }
-        }
-      ],
+      "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 19.725,
-      "input_tokens": 10868,
-      "output_tokens": 179,
+      "latency_seconds": 5.149,
+      "input_tokens": 3240,
+      "output_tokens": 113,
       "relevant": [
         "3898784"
       ],
       "supported": [
+        true,
         true
       ]
     },
     {
       "question": "Subcutaneous fat depots undergo extensive browning processes after cold exposure.",
-      "status": "needs_review",
-      "answer": "The evidence supports the claim that subcutaneous fat depots undergo cold-induced browning [20532591, 29381091].",
-      "citations": [],
+      "status": "answered",
+      "answer": "The available evidence supports the statement that subcutaneous fat depots undergo browning processes after cold exposure [20532591].",
+      "citations": [
+        "20532591"
+      ],
       "retrieved": [
         "20532591",
         "29381091",
@@ -742,16 +621,17 @@
         "79447",
         "32955023"
       ],
-      "review_reasons": [
-        "failed_citation_check"
-      ],
+      "review_reasons": [],
       "tool_calls": [],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 10.222,
-      "input_tokens": 2362,
-      "output_tokens": 71,
+      "latency_seconds": 5.355,
+      "input_tokens": 1607,
+      "output_tokens": 27,
       "relevant": [
         "20532591"
+      ],
+      "supported": [
+        true
       ]
     },
     {
@@ -771,13 +651,13 @@
         {
           "tool": "search_literature",
           "args": {
-            "query": "suboptimal nutrition chronic disease predictive"
+            "query": "\"suboptimal nutrition\" chronic disease"
           }
         }
       ],
       "model": "gemini-3.5-flash-lite",
-      "latency_seconds": 13.396,
-      "input_tokens": 3158,
+      "latency_seconds": 12.202,
+      "input_tokens": 7401,
       "output_tokens": 29,
       "relevant": [
         "13770184"
