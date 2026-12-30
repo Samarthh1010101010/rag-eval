@@ -1,0 +1,19 @@
+# Free hosting on Render: New > Blueprint > pick this repo.
+# The free plan sleeps when idle and has no disk, so accounts and the audit log
+# reset on every restart. The reviewer account is recreated from the two settings below.
+services:
+  - type: web
+    name: rag-eval
+    runtime: docker
+    plan: free
+    branch: main
+    healthCheckPath: /health
+    envVars:
+      - {key: PORT, value: "8000"}
+      - {key: LLM, value: gemini}
+      - {key: DATASET, value: scifact}
+      - {key: DAILY_LIMIT, value: "100"}
+      - {key: FORWARDED_ALLOW_IPS, value: "*"}
+      - {key: GEMINI_API_KEY, sync: false}
+      - {key: REVIEWER_NAME, value: reviewer}
+      - {key: REVIEWER_PASSWORD, generateValue: true}

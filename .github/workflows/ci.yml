@@ -9,3 +9,14 @@ jobs:
         with: {python-version: "3.13"}
       - run: pip install -r requirements-app.txt
       - run: python -m pytest tests -q
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t rag-eval .
+      - name: Start it and wait for the health check
+        run: |
+          docker run -d --name app -p 8000:8000 -e LLM=demo -e DATASET=sample -v rag-state:/srv/state rag-eval
+          curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
+      - if: failure()
+        run: docker logs app

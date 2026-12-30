@@ -284,13 +284,16 @@ question -> retrieve -> Gemini (may call search_literature / get_document)
 | Citation check, review rules | `src/guardrails.py` |
 | Audit trail | `src/audit.py` |
 | API with reviewer approval and metrics | `app/api.py` |
+| Accounts, sessions, rate limits | `app/auth.py`, `app/users.py` |
+| AWS deployment | `deploy/` |
 | Web page | `app/static/index.html` |
 | MCP server | `mcp_server.py` |
 | End-to-end evaluation | `scripts/run_rag_eval.py` |
 
 ```bash
 pip install -r requirements-app.txt
-export GEMINI_API_KEY=...  REVIEWER_KEY=...      # PowerShell: $env:GEMINI_API_KEY="..."
+export GEMINI_API_KEY=...  COOKIE_SECURE=0      # PowerShell: $env:GEMINI_API_KEY="..."
+python -m app.users YOURNAME --role reviewer
 uvicorn app.api:create_app --factory
 python scripts/run_rag_eval.py --limit 50 --judge
 ```
@@ -302,7 +305,7 @@ download, set `LLM=demo` and `DATASET=sample`: a six-document sample and a
 stand-in that quotes retrieved text (not a language model).
 
 ```bash
-LLM=demo DATASET=sample REVIEWER_KEY=change-me uvicorn app.api:create_app --factory
+LLM=demo DATASET=sample COOKIE_SECURE=0 uvicorn app.api:create_app --factory
 ```
 
 ### End-to-end check (small sample)
@@ -324,8 +327,13 @@ which were fixed before this one. Latency in the results file includes pauses
 for the rate limit.
 
 **Limits.** The review rules are regular expressions and will miss rephrasings.
-A valid citation does not prove support. `/ask` has no authentication or rate
-limit, so do not expose it publicly as is.
+A valid citation does not prove support.
+Limits are per address for guests, so people behind one network share them.
+
+**Access.** Questions need a guest session or an account. Defaults: 5 questions an
+hour for guests, 30 for accounts, 200 a day for everyone together (`GUEST_HOURLY`,
+`USER_HOURLY`, `DAILY_LIMIT`). An answer can be read by whoever asked it and by
+reviewers. `COOKIE_SECURE=0` is only for plain http on your own machine.
 
 ## Not done yet
 
