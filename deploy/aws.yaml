@@ -1,0 +1,116 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: rag-eval on one EC2 instance with HTTPS. No SSH; use Session Manager.
+
+Parameters:
+  Llm:
+    Type: String
+    Default: demo
+    AllowedValues: [demo, gemini]
+    Description: demo needs no API key. gemini needs the key saved in Parameter Store first.
+  KeyParameter:
+    Type: String
+    Default: /rag-eval/gemini-api-key
+    AllowedPattern: "/[A-Za-z0-9/_.-]+"
+    Description: Name of the SecureString parameter that holds the Gemini API key.
+  Dataset:
+    Type: String
+    Default: scifact
+    AllowedValues: [scifact, sample]
+  DailyLimit:
+    Type: Number
+    Default: 200
+    Description: Most questions per day from all users together. This caps model spend.
+  Branch:
+    Type: String
+    Default: main
+    AllowedPattern: "[A-Za-z0-9/_.-]+"
+  InstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small]
+  Ami:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: read-model-key
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${KeyParameter}
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref Role]
+
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Web traffic only
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP to HTTPS redirect and certificates}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS}
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+  AddressLink:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt Address.AllocationId
+      InstanceId: !Ref Server
+
+  Server:
+    Type: AWS::EC2::Instance
+    CreationPolicy:
+      ResourceSignal: {Timeout: PT20M}
+    Properties:
+      ImageId: !Ref Ami
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref Profile
+      SecurityGroupIds: [!GetAtt Firewall.GroupId]
+      # IMDSv2 with one hop: containers cannot reach the instance's credentials
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1}
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: {VolumeSize: 16, VolumeType: gp3, Encrypted: true}
+      Tags:
+        - {Key: Name, Value: rag-eval}
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          trap '/opt/aws/bin/cfn-signal -e $? --region ${AWS::Region} --stack ${AWS::StackName} --resource Server' EXIT
+          dnf install -y docker git aws-cfn-bootstrap
+          systemctl enable --now docker
+          cat > /etc/rag-eval.env <<'ENV'
+          SITE=${Address}.sslip.io
+          LLM=${Llm}
+          DATASET=${Dataset}
+          DAILY_LIMIT=${DailyLimit}
+          REGION=${AWS::Region}
+          KEY_PARAMETER=${KeyParameter}
+          ENV
+          git clone --depth 1 --branch '${Branch}' https://github.com/Samarthh1010101010/rag-eval /opt/rag-eval
+          /opt/rag-eval/deploy/up.sh
+
+Outputs:
+  Url:
+    Value: !Sub https://${Address}.sslip.io
+  Server:
+    Value: !Ref Server

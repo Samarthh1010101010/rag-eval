@@ -14,27 +14,58 @@
 </head>
 <body>
 <h1>Cited literature assistant</h1>
+<div id="signin">
+  <p>Try it as a guest, or sign in.</p>
+  <button id="guest" type="button">Continue as guest</button>
+  <form id="login">
+    <input id="name" placeholder="Name" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button>Sign in</button>
+  </form>
+  <p id="signin-error"></p>
+</div>
+<div id="main" hidden>
+<p><span id="whoami"></span> <button id="logout" type="button">Sign out</button></p>
 <form id="ask"><input id="q" placeholder="Ask about the collection" minlength="3" required><button>Ask</button></form>
 <div id="out"></div>
+<section id="review" hidden>
 <h2>Reviewer queue</h2>
-<input id="key" type="password" placeholder="Reviewer key" autocomplete="off">
-<input id="who" placeholder="Your name">
-<button id="load" type="button">Load pending</button>
+<button id="load" type="button">Refresh</button>
 <div id="queue"></div>
+</section>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 // textContent only: document and model text is never interpreted as HTML
 function el(tag, text, cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 async function api(path, options){
   const r = await fetch(path, options);
-  if(!r.ok) throw new Error(r.status===401?"Wrong or missing reviewer key":"Request failed ("+r.status+")");
-  return r.json();
+  const body = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(typeof body.detail==="string" ? body.detail : "Request failed ("+r.status+")");
+  return body;
 }
+const post = (path, body) => api(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body??{})});
+function show(me){
+  $("signin").hidden = !!me;
+  $("main").hidden = !me;
+  $("out").replaceChildren(); $("queue").replaceChildren();
+  $("review").hidden = me?.role!=="reviewer";
+  $("whoami").textContent = !me ? "" : me.role==="guest" ? "Guest" : "Signed in as "+me.name;
+  if(me?.role==="reviewer") loadQueue();
+}
+async function enter(path, body){
+  $("signin-error").textContent = "";
+  try{ show(await post(path, body)); $("password").value = ""; }
+  catch(e){ $("signin-error").textContent = e.message }
+}
+$("guest").onclick = () => enter("/guest");
+$("login").onsubmit = ev => { ev.preventDefault(); enter("/login",{name:$("name").value,password:$("password").value}) };
+$("logout").onclick = async () => { await post("/logout"); show(null) };
 $("ask").onsubmit = async ev => {
   ev.preventDefault();
   $("out").replaceChildren(el("p","Working..."));
   try{
-    const d = await api("/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({question:$("q").value})});
+    const d = await post("/ask",{question:$("q").value});
     const card = el("div","","card");
     card.append(el("div",d.status.replace("_"," "),"status"),
                 el("p",d.answer ?? "Held until a reviewer approves it."),
@@ -43,17 +74,15 @@ $("ask").onsubmit = async ev => {
   }catch(e){$("out").replaceChildren(el("p",e.message))}
 };
 async function loadQueue(){
-  const headers = {"x-reviewer-key":$("key").value};
   try{
-    const items = await api("/reviews",{headers});
+    const items = await api("/reviews");
     $("queue").replaceChildren(...(items.length?items:[]).map(item => {
       const card = el("div","","card");
       card.append(el("b",item.data.question), el("p",item.data.answer), el("small","Flagged: "+item.data.review_reasons.join(", ")), el("br",""));
       for(const decision of ["approve","reject"]){
         const b = el("button",decision);
         b.onclick = async () => {
-          if(!$("who").value.trim()) return alert("Enter your name first");
-          await api("/reviews/"+item.request_id,{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({decision,reviewer:$("who").value})});
+          await post("/reviews/"+item.request_id,{decision});
           loadQueue();
         };
         card.append(b);
@@ -64,6 +93,7 @@ async function loadQueue(){
   }catch(e){$("queue").replaceChildren(el("p",e.message))}
 }
 $("load").onclick = loadQueue;
+api("/me").then(show, () => show(null));
 </script>
 </body>
 </html>
