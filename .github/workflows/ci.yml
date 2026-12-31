@@ -9,6 +9,16 @@ jobs:
         with: {python-version: "3.13"}
       - run: pip install -r requirements-app.txt
       - run: python -m pytest tests -q
+  web:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: web}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
   container:
     runs-on: ubuntu-latest
     steps:
@@ -18,5 +28,6 @@ jobs:
         run: |
           docker run -d --name app -p 8000:8000 -e LLM=demo -e DATASET=sample -v rag-state:/srv/state rag-eval
           curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
+          curl --fail --silent http://127.0.0.1:8000/ | grep -q "Cited literature assistant"
       - if: failure()
         run: docker logs app

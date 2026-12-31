@@ -134,6 +134,14 @@ def test_no_session_no_access(tmp_path):
     assert c.get("/answers/x").status_code == 401
 
 
+def test_document_needs_a_session(tmp_path):
+    c = web(tmp_path)()
+    assert c.get("/documents/1").status_code == 401
+    c.post("/guest")
+    assert c.get("/documents/1").json()["title"] == "Aspirin"
+    assert c.get("/documents/nope").status_code == 404
+
+
 def test_cookie_flags_and_logout(tmp_path):
     c = web(tmp_path)()
     flags = c.post("/guest").headers["set-cookie"].lower()
@@ -227,7 +235,6 @@ def test_demo_mode_end_to_end(tmp_path, monkeypatch):
     assert good["status"] == "answered" and good["citations"] == ["s3"]
     bad = client.post("/ask", json={"question": "Who won the football match?"}).json()
     assert bad["status"] == "abstained"
-    assert "Reviewer queue" in client.get("/").text
 
 
 def test_gemini_retries_timeouts(monkeypatch):

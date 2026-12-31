@@ -286,7 +286,7 @@ question -> retrieve -> Gemini (may call search_literature / get_document)
 | API with reviewer approval and metrics | `app/api.py` |
 | Accounts, sessions, rate limits | `app/auth.py`, `app/users.py` |
 | AWS deployment | `deploy/` |
-| Web page | `app/static/index.html` |
+| Web interface (React, TypeScript) | `web/` |
 | MCP server | `mcp_server.py` |
 | End-to-end evaluation | `scripts/run_rag_eval.py` |
 
@@ -297,6 +297,11 @@ python -m app.users YOURNAME --role reviewer
 uvicorn app.api:create_app --factory
 python scripts/run_rag_eval.py --limit 50 --judge
 ```
+
+The web page has to be built once (Node 22): `cd web && npm ci && npm run build`.
+While changing it, run `npm run dev` in `web/` next to the API. Tests: `npm test`.
+Clicking a citation opens the abstract and highlights the sentence that shares the
+most words with the claim. That is a reading aid, not a check that the claim is supported.
 
 `RETRIEVER=bm25` (default) needs no GPU; `dense` and `hybrid` need `requirements.txt` as well.
 
