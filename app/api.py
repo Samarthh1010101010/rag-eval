@@ -11,12 +11,14 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.auth import DAY, SESSION_SECONDS, AuthStore, Session
 
 HOUR = 3600
+STATIC = Path(__file__).parent / "static"            # built from web/ by "npm run build"
 COOKIE = "session"
 
 
@@ -108,7 +110,22 @@ def create_app(agent=None, audit=None, auth: AuthStore | None = None) -> FastAPI
 
     @app.get("/", include_in_schema=False)
     def home():
-        return FileResponse(Path(__file__).parent / "static" / "index.html")
+        page = STATIC / "index.html"
+        if not page.exists():
+            return PlainTextResponse("The web page is not built. Run: cd web && npm ci && npm run build", 503)
+        return FileResponse(page, headers={
+            "Cache-Control": "no-cache",
+            "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; font-src 'self' data:; "
+                                       "frame-ancestors 'none'; base-uri 'none'"})
+
+    app.mount("/assets", StaticFiles(directory=STATIC / "assets", check_dir=False))
+
+    @app.get("/documents/{doc_id}", dependencies=[Depends(signed_in)])
+    def document(doc_id: str):
+        doc = agent.index.corpus.get(doc_id)
+        if doc is None:
+            raise HTTPException(404, "document not found")
+        return {"doc_id": doc_id, "title": doc.get("title", ""), "text": doc.get("text", "")}
 
     @app.post("/ask")
     def ask(q: Question, request: Request, who: Session = Depends(signed_in)):

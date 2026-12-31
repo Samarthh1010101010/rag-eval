@@ -3,3 +3,5 @@
 data
 *.db
 .env
+web/node_modules
+app/static
